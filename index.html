@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Domain History — Wayback Machine Lookup Tool</title>
+<meta name="description" content="Free domain history lookup tool. See when any domain was first registered, total archived snapshots, and yearly activity via the Internet Archive Wayback Machine.">
+<meta property="og:title" content="Domain History — Wayback Machine Lookup">
+<meta property="og:description" content="Enter any domain to see its complete archive history: first seen, last crawled, yearly snapshots, and live archive links. Free.">
+<meta property="og:url" content="https://rumblingb.github.io/domain-history/">
+<link rel="canonical" href="https://rumblingb.github.io/domain-history/">
+<style>
+:root{--bg:#08090e;--surface:#0f111a;--surface2:#161b2a;--border:rgba(255,255,255,.08);--text:#e4e6f0;--muted:#7b8199;--accent:#6366f1;--accent2:#818cf8;--green:#22c55e;--red:#f87171;--amber:#fbbf24;--radius:10px}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;line-height:1.6}
+
+nav{padding:.85rem 2rem;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border);background:rgba(8,9,14,.8);backdrop-filter:blur(12px);position:sticky;top:0;z-index:50}
+.nav-logo{font-weight:800;font-size:.95rem;display:flex;align-items:center;gap:.5rem}
+.nav-logo .icon{width:28px;height:28px;background:linear-gradient(135deg,var(--accent),var(--accent2));border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:.85rem}
+.nav-links{display:flex;gap:.75rem;align-items:center}
+.nav-link{font-size:.82rem;color:var(--muted);padding:.3rem .7rem;border-radius:6px;transition:color .15s}
+.nav-link:hover{color:var(--text)}
+.nav-btn{font-size:.8rem;padding:.35rem .9rem;border-radius:6px;background:var(--accent);color:#fff;font-weight:600;border:none;cursor:pointer;transition:opacity .15s}
+.nav-btn:hover{opacity:.88}
+
+.hero{text-align:center;padding:5rem 1.5rem 3rem;position:relative;overflow:hidden}
+.hero::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 60% 40% at 50% 0%,rgba(99,102,241,.14) 0%,transparent 70%);pointer-events:none}
+.hero-badge{display:inline-flex;align-items:center;gap:.35rem;background:rgba(99,102,241,.1);border:1px solid rgba(99,102,241,.22);color:var(--accent2);padding:.25rem .85rem;border-radius:99px;font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.07em;margin-bottom:1.2rem}
+.hero h1{font-size:clamp(2rem,5vw,3rem);font-weight:900;letter-spacing:-.025em;line-height:1.1;margin-bottom:.75rem}
+.hero h1 span{background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.hero p{color:var(--muted);font-size:1rem;max-width:480px;margin:0 auto 2.5rem}
+
+/* SEARCH BOX */
+.search-wrap{max-width:560px;margin:0 auto}
+.search-box{display:flex;gap:.5rem;background:var(--surface);border:1.5px solid var(--border);border-radius:var(--radius);padding:.45rem;transition:border-color .2s}
+.search-box:focus-within{border-color:rgba(99,102,241,.45)}
+.search-input{flex:1;background:transparent;border:none;outline:none;color:var(--text);font-size:1rem;padding:.4rem .6rem;font-family:inherit}
+.search-input::placeholder{color:var(--muted)}
+.search-btn{background:var(--accent);color:#fff;border:none;padding:.6rem 1.4rem;border-radius:7px;font-size:.9rem;font-weight:700;cursor:pointer;transition:all .2s;font-family:inherit;white-space:nowrap}
+.search-btn:hover{background:var(--accent2);transform:translateY(-1px)}
+.search-btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
+.search-hint{font-size:.75rem;color:var(--muted);margin-top:.65rem;text-align:center}
+
+/* RESULTS */
+.results{max-width:800px;margin:2.5rem auto;padding:0 1.5rem;display:none}
+.results.visible{display:block}
+
+/* LOADING */
+.loading{text-align:center;padding:3rem;color:var(--muted)}
+.spinner{width:32px;height:32px;border:2.5px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 1rem}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* RESULT CARDS */
+.domain-header{display:flex;align-items:center;gap:.85rem;margin-bottom:1.5rem}
+.domain-favicon{width:40px;height:40px;border-radius:8px;background:var(--surface);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:1.1rem;overflow:hidden;flex-shrink:0}
+.domain-favicon img{width:100%;height:100%;object-fit:contain;border-radius:8px}
+.domain-name{font-size:1.3rem;font-weight:800;letter-spacing:-.01em}
+.domain-url{font-size:.82rem;color:var(--muted)}
+.domain-status{display:flex;align-items:center;gap:.35rem;font-size:.75rem;font-weight:700;padding:.2rem .6rem;border-radius:99px;margin-left:auto}
+.status-live{background:rgba(34,197,94,.12);color:var(--green);border:1px solid rgba(34,197,94,.22)}
+.status-archived{background:rgba(99,102,241,.12);color:var(--accent2);border:1px solid rgba(99,102,241,.22)}
+
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.75rem;margin-bottom:1.5rem}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1.1rem 1.25rem}
+.stat-card .label{font-size:.7rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:.35rem}
+.stat-card .value{font-size:1.4rem;font-weight:800;color:var(--text);line-height:1.1}
+.stat-card .sub{font-size:.72rem;color:var(--muted);margin-top:.2rem}
+
+/* TIMELINE */
+.section-title{font-size:.78rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:.85rem;display:flex;align-items:center;gap:.5rem}
+.section-title::after{content:'';flex:1;height:1px;background:var(--border)}
+.timeline-bars{display:flex;align-items:flex-end;gap:3px;height:80px;padding:.5rem 0}
+.bar-wrap{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0}
+.bar{width:100%;border-radius:3px 3px 0 0;background:linear-gradient(to top,var(--accent),var(--accent2));min-height:3px;transition:opacity .15s;cursor:default}
+.bar:hover{opacity:.8}
+.bar-year{font-size:.6rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;text-align:center}
+
+/* SNAPSHOTS */
+.snapshots-list{display:flex;flex-direction:column;gap:.5rem;margin-bottom:1.5rem}
+.snapshot-item{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:.75rem 1rem;display:flex;align-items:center;gap:.85rem;transition:border-color .2s}
+.snapshot-item:hover{border-color:rgba(99,102,241,.3)}
+.snap-date{font-weight:700;font-size:.88rem;min-width:110px}
+.snap-status{font-size:.7rem;padding:.15rem .5rem;border-radius:99px;font-weight:700}
+.s200{background:rgba(34,197,94,.1);color:var(--green)}
+.s301,.s302{background:rgba(251,191,36,.1);color:var(--amber)}
+.s404,.s500{background:rgba(248,113,113,.1);color:var(--red)}
+.snap-link{margin-left:auto;font-size:.78rem;color:var(--accent);font-weight:600;text-decoration:none;padding:.2rem .6rem;border-radius:5px;border:1px solid rgba(99,102,241,.2);transition:all .15s}
+.snap-link:hover{background:rgba(99,102,241,.1)}
+
+/* ERROR / EMPTY */
+.error-msg{background:rgba(248,113,113,.08);border:1px solid rgba(248,113,113,.2);border-radius:var(--radius);padding:1.25rem 1.5rem;color:var(--red);text-align:center}
+.no-data{color:var(--muted);text-align:center;padding:2rem}
+
+/* FREE LIMIT */
+.limit-banner{background:rgba(99,102,241,.08);border:1px solid rgba(99,102,241,.2);border-radius:var(--radius);padding:1rem 1.25rem;display:flex;align-items:center;gap:.85rem;margin-bottom:1.5rem}
+.limit-banner strong{color:var(--accent2)}
+.limit-btn{margin-left:auto;background:var(--accent);color:#fff;border:none;padding:.4rem .9rem;border-radius:6px;font-size:.8rem;font-weight:700;cursor:pointer;white-space:nowrap;font-family:inherit}
+
+/* HOW IT WORKS */
+.how-section{max-width:800px;margin:3rem auto;padding:0 1.5rem}
+.how-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1rem;margin-top:1.25rem}
+.how-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1.25rem}
+.how-card .num{font-size:.72rem;font-weight:800;color:var(--accent);text-transform:uppercase;letter-spacing:.07em;margin-bottom:.4rem}
+.how-card h3{font-size:.9rem;font-weight:700;margin-bottom:.3rem}
+.how-card p{font-size:.8rem;color:var(--muted);line-height:1.55}
+
+footer{text-align:center;padding:2rem;border-top:1px solid var(--border);color:var(--muted);font-size:.78rem;margin-top:3rem}
+footer a{color:var(--accent);text-decoration:none}
+
+@media(max-width:600px){
+  nav{padding:.7rem 1rem}.nav-links .nav-link{display:none}
+  .hero{padding:3.5rem 1rem 2rem}
+  .stats-grid{grid-template-columns:1fr 1fr}
+}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-logo">
+    <div class="icon">🕰</div>
+    Domain History
+  </div>
+  <div class="nav-links">
+    <a href="https://rumblingb.github.io/website-monitor/" class="nav-link">Monitor Changes</a>
+    <a href="https://rumblingb.github.io/jacks-toolbox/" class="nav-link">All Tools</a>
+    <button class="nav-btn" onclick="openPro()">Get Pro</button>
+  </div>
+</nav>
+
+<div class="hero">
+  <div class="hero-badge">🏛 Internet Archive Powered</div>
+  <h1>Every domain has a<br><span>history.</span> Uncover it.</h1>
+  <p>Look up when any domain was first crawled, how many snapshots exist, and browse the complete archive timeline — free.</p>
+
+  <div class="search-wrap">
+    <div class="search-box">
+      <input type="text" class="search-input" id="domainInput" placeholder="example.com" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" onkeydown="if(event.key==='Enter')lookup()">
+      <button class="search-btn" id="searchBtn" onclick="lookup()">Look Up →</button>
+    </div>
+    <p class="search-hint">No http:// needed · Free for 5 lookups/session · Powered by archive.org</p>
+  </div>
+</div>
+
+<div class="results" id="results"></div>
+
+<div class="how-section">
+  <div class="section-title">How it works</div>
+  <div class="how-grid">
+    <div class="how-card">
+      <div class="num">01</div>
+      <h3>Enter a domain</h3>
+      <p>Type any domain name — no http:// needed. Works for active sites and expired domains.</p>
+    </div>
+    <div class="how-card">
+      <div class="num">02</div>
+      <h3>We query the archive</h3>
+      <p>We hit the Wayback Machine CDX API to pull every recorded snapshot for that domain.</p>
+    </div>
+    <div class="how-card">
+      <div class="num">03</div>
+      <h3>See the full timeline</h3>
+      <p>First seen date, total crawls, yearly activity chart, and direct links to archived pages.</p>
+    </div>
+    <div class="how-card">
+      <div class="num">04</div>
+      <h3>Go deeper with Pro</h3>
+      <p>Unlimited lookups, full snapshot export, PDF reports, and email change monitoring.</p>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <a href="https://rumblingb.github.io">AgentPay Labs</a> ·
+  <a href="https://rumblingb.github.io/jacks-toolbox/">Jack's Toolbox</a> ·
+  Data via <a href="https://web.archive.org" target="_blank" rel="noopener">Internet Archive</a>
+</footer>
+
+<script>
+const FREE_LIMIT=5;
+let lookupCount=parseInt(sessionStorage.getItem('dh_count')||'0');
+
+function openPro(){window.open('https://buy.stripe.com/fZu3cxddJesc6DK5QT1oI0h','_blank');}
+
+async function lookup(){
+  let domain=document.getElementById('domainInput').value.trim().toLowerCase();
+  if(!domain)return;
+  domain=domain.replace(/^https?:\/\//,'').replace(/\/.*$/,'').replace(/^www\./,'');
+  if(!domain||!/^[a-z0-9.-]+\.[a-z]{2,}$/.test(domain)){showError('Enter a valid domain (e.g. example.com)');return;}
+
+  if(lookupCount>=FREE_LIMIT){
+    const r=document.getElementById('results');
+    r.className='results visible';
+    r.innerHTML=`<div class="limit-banner"><div><strong>Free limit reached</strong><br><span style="font-size:.82rem;color:var(--muted)">You've used ${FREE_LIMIT} free lookups this session. Upgrade to Pro for unlimited history lookups.</span></div><button class="limit-btn" onclick="openPro()">Get Pro →</button></div>`;
+    return;
+  }
+
+  const btn=document.getElementById('searchBtn');
+  btn.disabled=true;btn.textContent='Looking up...';
+  const r=document.getElementById('results');
+  r.className='results visible';
+  r.innerHTML='<div class="loading"><div class="spinner"></div><div>Querying the Internet Archive...</div></div>';
+
+  try{
+    // Get year-by-year counts using collapse=timestamp:4
+    const [summaryRes,firstRes,lastRes]=await Promise.all([
+      fetch(`https://web.archive.org/cdx/search/cdx?url=${encodeURIComponent(domain)}/*&output=json&fl=timestamp,statuscode&collapse=timestamp:4&limit=100&matchType=domain`),
+      fetch(`https://web.archive.org/cdx/search/cdx?url=${encodeURIComponent(domain)}/*&output=json&fl=timestamp,statuscode&limit=1&matchType=domain`),
+      fetch(`https://web.archive.org/cdx/search/cdx?url=${encodeURIComponent(domain)}/*&output=json&fl=timestamp,statuscode&limit=5&matchType=domain&from=19960101&sort=reverse&output=json`)
+    ]);
+
+    // Also get total count
+    const countRes=await fetch(`https://web.archive.org/cdx/search/cdx?url=${encodeURIComponent(domain)}/*&output=json&fl=timestamp&matchType=domain&limit=1&output=json&showNumPages=true`);
+
+    const [summaryData,firstData,lastData]=await Promise.all([
+      summaryRes.json().catch(()=>[]),
+      firstRes.json().catch(()=>[]),
+      lastRes.json().catch(()=>[])
+    ]);
+    const countText=await countRes.text().catch(()=>'0');
+    const totalPages=parseInt(countText.trim())||0;
+
+    if(!firstData||firstData.length<=1){
+      showError(`No archive records found for <strong>${domain}</strong>. This domain may have never been crawled by the Wayback Machine.`);
+      btn.disabled=false;btn.textContent='Look Up →';
+      return;
+    }
+
+    // Parse data
+    const firstRow=firstData[1];
+    const firstTS=firstRow[0];
+    const firstDate=formatTS(firstTS);
+    const firstYear=firstTS.substring(0,4);
+
+    const lastRows=lastData.slice(1);
+    const lastRow=lastRows[0]||firstRow;
+    const lastTS=lastRow[0];
+    const lastDate=formatTS(lastTS);
+
+    // Build yearly data from summary
+    const yearMap={};
+    summaryData.slice(1).forEach(row=>{
+      const y=row[0].substring(0,4);
+      yearMap[y]=(yearMap[y]||0)+1;
+    });
+
+    // Estimate total (page count × items per page, or use marker)
+    const years=Object.keys(yearMap).sort();
+    const totalCrawled=Object.values(yearMap).reduce((a,b)=>a+b,0)||totalPages*10000;
+
+    lookupCount++;sessionStorage.setItem('dh_count',lookupCount);
+
+    // Try favicon
+    const faviconUrl=`https://www.google.com/s2/favicons?domain=${domain}&sz=40`;
+
+    // Build HTML
+    const currentYear=new Date().getFullYear();
+    const ageYears=currentYear-parseInt(firstYear);
+    const maxCount=Math.max(...Object.values(yearMap),1);
+
+    let yearBars='';
+    const allYears=[];
+    for(let y=parseInt(firstYear);y<=currentYear;y++)allYears.push(String(y));
+    allYears.forEach(y=>{
+      const cnt=yearMap[y]||0;
+      const h=cnt?Math.max(8,Math.round((cnt/maxCount)*70)):3;
+      const opacity=cnt?1:0.15;
+      yearBars+=`<div class="bar-wrap" title="${y}: ${cnt} snapshot${cnt!==1?'s':''}"><div class="bar" style="height:${h}px;opacity:${opacity}"></div><div class="bar-year">${y.slice(2)}</div></div>`;
+    });
+
+    let snapHTML='';
+    lastRows.slice(0,5).forEach(row=>{
+      const ts=row[0],status=row[1]||'200';
+      const d=formatTS(ts);
+      const archUrl=`https://web.archive.org/web/${ts}/${domain}`;
+      const sCls=status.startsWith('3')?'s301':status.startsWith('4')?'s404':status.startsWith('5')?'s500':'s200';
+      snapHTML+=`<div class="snapshot-item"><span class="snap-date">${d}</span><span class="snap-status ${sCls}">HTTP ${status}</span><a href="${archUrl}" target="_blank" rel="noopener" class="snap-link">View Snapshot →</a></div>`;
+    });
+
+    r.innerHTML=`
+      <div class="domain-header">
+        <div class="domain-favicon"><img src="${faviconUrl}" alt="" onerror="this.style.display='none';this.parentElement.textContent='🌐'"></div>
+        <div><div class="domain-name">${escH(domain)}</div><div class="domain-url">web.archive.org/web/*/${escH(domain)}</div></div>
+        <div class="domain-status ${ageYears<2?'status-archived':'status-live'}">● ${ageYears<1?'New':'Archived'}</div>
+      </div>
+      ${lookupCount>=FREE_LIMIT?`<div class="limit-banner"><div><strong>Pro tip:</strong> You've used all free lookups. <span style="color:var(--muted)">Upgrade for unlimited domain research.</span></div><button class="limit-btn" onclick="openPro()">Get Pro →</button></div>`:''}
+      <div class="stats-grid">
+        <div class="stat-card"><div class="label">First Seen</div><div class="value">${firstYear}</div><div class="sub">${firstDate}</div></div>
+        <div class="stat-card"><div class="label">Last Crawled</div><div class="value">${lastDate.split(' ')[2]||lastDate}</div><div class="sub">${lastDate}</div></div>
+        <div class="stat-card"><div class="label">Years Online</div><div class="value">${ageYears<1?'<1':ageYears}</div><div class="sub">since ${firstYear}</div></div>
+        <div class="stat-card"><div class="label">Yearly Snapshots</div><div class="value">${Object.values(yearMap).reduce((a,b)=>a+b,0).toLocaleString()}</div><div class="sub">sampled records</div></div>
+      </div>
+      <div class="section-title">Archive activity by year</div>
+      <div class="timeline-bars">${yearBars}</div>
+      <br>
+      <div class="section-title">Recent snapshots</div>
+      <div class="snapshots-list">${snapHTML||'<div class="no-data">No recent snapshots found</div>'}</div>
+      <div style="text-align:center;margin-top:1rem">
+        <a href="https://web.archive.org/web/*/${domain}" target="_blank" rel="noopener" style="color:var(--accent);font-size:.85rem;font-weight:600">View all snapshots on archive.org →</a>
+      </div>
+    `;
+
+  }catch(e){
+    showError('Could not fetch archive data. The Wayback Machine API may be temporarily unavailable. Try again in a moment.');
+  }
+
+  btn.disabled=false;btn.textContent='Look Up →';
+}
+
+function formatTS(ts){
+  if(!ts||ts.length<8)return ts;
+  const y=ts.slice(0,4),mo=ts.slice(4,6),d=ts.slice(6,8);
+  const months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  return`${d} ${months[parseInt(mo)-1]} ${y}`;
+}
+
+function showError(msg){
+  const r=document.getElementById('results');
+  r.className='results visible';
+  r.innerHTML=`<div class="error-msg">${msg}</div>`;
+}
+
+function escH(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+
+// Examples
+const examples=['google.com','github.com','openai.com','stripe.com'];
+document.getElementById('domainInput').placeholder=examples[Math.floor(Math.random()*examples.length)];
+</script>
+</body>
+</html>
